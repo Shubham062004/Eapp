@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self';"
+    />
+    <title>Coding Gita Exam Portal</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main>
+      <header class="brand-header">
+        <div class="brand-group">
+          <img class="brand-logo" src="assets/icon.png" alt="Coding Gita Exam Portal" />
+          <div class="brand-pill">Coding Gita Exam Portal</div>
+        </div>
+        <span id="app-version" class="version-badge">v1.1.1</span>
+      </header>
+
+      <!-- Waiting for launch from browser -->
+      <section id="panel-waiting" class="card" hidden>
+        <h1>Launch Exam from Coding Gita Exam Portal</h1>
+        <p class="subtitle">
+          Desktop-proctored exams start automatically when you click <strong>Start Test</strong> or
+          <strong>Continue Test</strong> on your Assigned Tests page.
+        </p>
+        <div class="steps-box">
+          <div class="step"><span>1</span> Sign in to Coding Gita Exam Portal in your web browser.</div>
+          <div class="step"><span>2</span> Open your Assigned Tests or Coding Tests page.</div>
+          <div class="step"><span>3</span> Click Start / Continue Test and confirm opening Coding Gita Exam Portal.</div>
+        </div>
+        <div id="queued-banner" class="queue-banner" hidden>
+          <span id="queued-text">Pending offline logs queued.</span>
+          <button id="btn-retry-queue" class="btn secondary small">Upload Now</button>
+        </div>
+      </section>
+
+      <!-- Exchanging single-use launch link -->
+      <section id="panel-exchanging" class="card" hidden>
+        <h1>Verifying Exam Launch</h1>
+        <p id="exchanging-message" class="subtitle">Connecting securely to Coding Gita Exam Portal...</p>
+      </section>
+
+      <!-- App version outdated -->
+      <section id="panel-update" class="card danger-card" hidden>
+        <h1>Please update the app</h1>
+        <p id="update-message" class="subtitle">
+          Your desktop application is older than the minimum required version for this exam.
+        </p>
+        <div class="meta-row">
+          <span>Installed version: <strong id="update-actual"></strong></span>
+          <span>Required version: <strong id="update-min"></strong></span>
+        </div>
+        <div class="actions">
+          <button id="btn-download-win" class="btn primary" hidden>Download for Windows (.exe)</button>
+          <button id="btn-download-mac" class="btn secondary" hidden>Download for macOS (.dmg)</button>
+          <button id="btn-download-linux" class="btn secondary" hidden>Download for Linux (.AppImage / .deb)</button>
+        </div>
+      </section>
+
+      <!-- Error state -->
+      <section id="panel-error" class="card danger-card" hidden>
+        <h1>Unable to Launch Exam</h1>
+        <p id="error-message" class="error-text"></p>
+        <p class="note">
+          Return to your browser on Coding Gita Exam Portal, refresh the Assigned Tests page, and click Start / Continue again.
+        </p>
+      </section>
+
+      <!-- Monitoring notice & readiness check -->
+      <section id="panel-consent" class="card" hidden>
+        <p class="exam-label" id="consent-exam-title">Proctored Exam</p>
+        <h1>Monitoring Notice & Pre-Launch Check</h1>
+        <p class="subtitle">Review what Coding Gita Exam Portal records during your exam before continuing:</p>
+        <ul class="notice-list">
+          <li><strong>Device details:</strong> OS, CPU, memory, disk summary, display count, and device model.</li>
+          <li><strong>Network details:</strong> Local interface IP/MAC addresses and public IP address.</li>
+          <li><strong>Activity &amp; lockdown:</strong> Fullscreen/kiosk state, focus changes, idle duration, screen lock/sleep, external monitor changes, and blocked shortcuts.</li>
+          <li><strong>Programs &amp; active window:</strong> Names of running applications (at start and when changed) and the active window title.</li>
+          <li><strong>Violation snapshots:</strong> A single screen snapshot may be captured <em>only</em> when a violation occurs if enabled by this exam's policy.</li>
+        </ul>
+        <p class="note">
+          This application does <strong>not</strong> record keystrokes, read personal files, or continuously record your screen. Remote-access and screen-sharing tools (TeamViewer, AnyDesk, OBS, Zoom, Discord, etc.) and external monitors must be closed before continuing.
+        </p>
+
+        <label class="check">
+          <input type="checkbox" id="agree" />
+          <span>I understand and agree to desktop proctoring telemetry for this exam</span>
+        </label>
+
+        <div id="blocked-box" class="blocked-box" hidden>
+          <p><strong>Resolve before continuing:</strong></p>
+          <ul id="blocked-list"></ul>
+          <button id="btn-recheck" class="btn secondary">Recheck</button>
+        </div>
+
+        <p id="consent-error" class="error-text"></p>
+        <div class="actions">
+          <button id="btn-start" class="btn primary" disabled>Continue to Exam</button>
+        </div>
+      </section>
+    </main>
+    <script src="renderer.js"></script>
+  </body>
+</html>

@@ -1,0 +1,127 @@
+{
+  "name": "exampro-desktop",
+  "version": "1.1.1",
+  "description": "Coding Gita Exam Portal Desktop Client",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "pack": "electron-builder --dir",
+    "build:win": "electron-builder --win nsis",
+    "build:mac": "electron-builder --mac dmg",
+    "build:linux": "electron-builder --linux AppImage deb",
+    "build": "electron-builder --win --mac --linux"
+  },
+  "keywords": [
+    "exampro",
+    "proctoring",
+    "electron"
+  ],
+  "author": "Coding Gita <support@codinggita.in>",
+  "homepage": "https://exam.codinggita.in",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Shubham062004/Eapp.git"
+  },
+  "license": "ISC",
+  "build": {
+    "appId": "in.codinggita.exampro.desktop",
+    "productName": "Coding Gita Exam Portal",
+    "icon": "assets/icon.png",
+    "afterPack": "scripts/afterPack.js",
+    "afterAllArtifactBuild": "scripts/afterAllArtifactBuild.js",
+    "asar": true,
+    "asarUnpack": [
+      "node_modules/active-win/**"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "consent-preload.js",
+      "index.html",
+      "renderer.js",
+      "styles.css",
+      "assets/**",
+      "package.json"
+    ],
+    "protocols": [
+      {
+        "name": "Coding Gita Exam Portal",
+        "schemes": [
+          "exampro"
+        ]
+      }
+    ],
+    "win": {
+      "icon": "assets/icon.ico",
+      "signAndEditExecutable": false,
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "Coding-Gita-Exam-Portal-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "mac": {
+      "icon": "assets/icon.png",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal",
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "category": "public.app-category.education",
+      "artifactName": "Coding-Gita-Exam-Portal-${version}-${arch}.${ext}"
+    },
+    "linux": {
+      "icon": "assets/icon.png",
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "category": "Education",
+      "mimeTypes": [
+        "x-scheme-handler/exampro"
+      ],
+      "artifactName": "Coding-Gita-Exam-Portal-${version}-${arch}.${ext}"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "Shubham062004",
+      "repo": "Eapp"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^25.1.8",
+    "rcedit": "^5.0.2"
+  },
+  "dependencies": {
+    "active-win": "^8.2.1",
+    "systeminformation": "^5.33.31"
+  }
+}
