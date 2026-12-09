@@ -34,16 +34,36 @@ const FOCUS_CONFIRM_MS = 1500;
 const IDLE_SCREEN_OFF_SECONDS = 60;
 const OBJECT_ID_RE = /^[0-9a-fA-F]{24}$/;
 
-const DEFAULT_ALLOWED_PORTAL_ORIGINS = [
+const PRODUCTION_PORTAL_URL = 'https://exam.codinggita.in';
+const PRODUCTION_API_BASE = 'https://examcgbackend.codinggita.in/api';
+
+const DEFAULT_ALLOWED_ORIGINS = [
   'https://exam.codinggita.in',
+  'https://examcgbackend.codinggita.in',
   'https://cg-test-app.vercel.app',
   'https://cg-test-app-dev.vercel.app',
   'http://localhost:5173',
   'http://127.0.0.1:5173',
 ];
 
-const DEFAULT_PORTAL_URL = process.env.EXAMPRO_PORTAL_URL || 'http://localhost:5173';
-const DEFAULT_API_BASE = process.env.EXAMPRO_API || 'http://localhost:4000/api';
+const PKG_METADATA = (() => {
+  try {
+    return require('./package.json');
+  } catch {
+    return {};
+  }
+})();
+
+function readConfigValue(key) {
+  const envVal = process.env[key];
+  if (typeof envVal === 'string' && envVal.trim()) return envVal.trim();
+  const buildVal = PKG_METADATA?.[key];
+  if (typeof buildVal === 'string' && buildVal.trim()) return buildVal.trim();
+  return '';
+}
+
+const DEFAULT_PORTAL_URL = readConfigValue('EXAMPRO_PORTAL_URL') || PRODUCTION_PORTAL_URL;
+const DEFAULT_API_BASE = readConfigValue('EXAMPRO_API') || PRODUCTION_API_BASE;
 
 const REMOTE_OR_BLOCKED_APPS = [
   'teamviewer', 'anydesk', 'zoom', 'obs', 'discord', 'skype', 'parsec',
@@ -65,29 +85,41 @@ function isLocalHostname(hostname) {
   return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1';
 }
 
-function getWhitelistedOrigins() {
-  const configured = [
-    ...(process.env.EXAMPRO_ALLOWED_ORIGINS || '').split(','),
-    process.env.EXAMPRO_PORTAL_URL || '',
-    process.env.EXAMPRO_API || '',
-    ...DEFAULT_ALLOWED_PORTAL_ORIGINS,
-  ]
+function normalizeOrigins(values) {
+  return values
     .map((u) => {
       try {
-        return new URL(String(u).trim()).origin;
+        const parsed = new URL(String(u).trim());
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return '';
+        return parsed.origin;
       } catch {
         return '';
       }
     })
     .filter(Boolean);
-  return new Set(configured);
+}
+
+function getRawAllowedOriginsConfig() {
+  return readConfigValue('EAPP_ALLOWED_ORIGINS') || readConfigValue('EXAMPRO_ALLOWED_ORIGINS');
+}
+
+function getWhitelistedOrigins() {
+  const rawAllowed = getRawAllowedOriginsConfig();
+  const baseList = rawAllowed ? rawAllowed.split(',') : DEFAULT_ALLOWED_ORIGINS;
+  const configured = [
+    ...baseList,
+    readConfigValue('EXAMPRO_PORTAL_URL'),
+    readConfigValue('EXAMPRO_API'),
+  ];
+  return new Set(normalizeOrigins(configured));
 }
 
 function isAllowedOrigin(origin) {
   if (!origin) return false;
   try {
     const u = new URL(origin);
-    if (isLocalHostname(u.hostname) && (u.protocol === 'http:' || u.protocol === 'https:')) {
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
+    if (!getRawAllowedOriginsConfig() && isLocalHostname(u.hostname)) {
       return true;
     }
     return getWhitelistedOrigins().has(u.origin);
@@ -97,8 +129,11 @@ function isAllowedOrigin(origin) {
 }
 
 function resolvePortalOriginForApi(apiBaseUrl) {
-  if (process.env.EXAMPRO_PORTAL_URL && isAllowedOrigin(process.env.EXAMPRO_PORTAL_URL)) {
-    return new URL(process.env.EXAMPRO_PORTAL_URL).origin;
+  const envPortal = typeof process.env.EXAMPRO_PORTAL_URL === 'string'
+    ? process.env.EXAMPRO_PORTAL_URL.trim()
+    : '';
+  if (envPortal && isAllowedOrigin(envPortal)) {
+    return new URL(envPortal).origin;
   }
   try {
     const apiUrl = new URL(apiBaseUrl);
