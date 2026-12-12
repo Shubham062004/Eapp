@@ -46,24 +46,8 @@ const DEFAULT_ALLOWED_ORIGINS = [
   'http://127.0.0.1:5173',
 ];
 
-const PKG_METADATA = (() => {
-  try {
-    return require('./package.json');
-  } catch {
-    return {};
-  }
-})();
-
-function readConfigValue(key) {
-  const envVal = process.env[key];
-  if (typeof envVal === 'string' && envVal.trim()) return envVal.trim();
-  const buildVal = PKG_METADATA?.[key];
-  if (typeof buildVal === 'string' && buildVal.trim()) return buildVal.trim();
-  return '';
-}
-
-const DEFAULT_PORTAL_URL = readConfigValue('EXAMPRO_PORTAL_URL') || PRODUCTION_PORTAL_URL;
-const DEFAULT_API_BASE = readConfigValue('EXAMPRO_API') || PRODUCTION_API_BASE;
+const DEFAULT_PORTAL_URL = PRODUCTION_PORTAL_URL;
+const DEFAULT_API_BASE = PRODUCTION_API_BASE;
 
 const REMOTE_OR_BLOCKED_APPS = [
   'teamviewer', 'anydesk', 'zoom', 'obs', 'discord', 'skype', 'parsec',
@@ -99,46 +83,25 @@ function normalizeOrigins(values) {
     .filter(Boolean);
 }
 
-function getRawAllowedOriginsConfig() {
-  return readConfigValue('EAPP_ALLOWED_ORIGINS') || readConfigValue('EXAMPRO_ALLOWED_ORIGINS');
-}
-
-function getWhitelistedOrigins() {
-  const rawAllowed = getRawAllowedOriginsConfig();
-  const baseList = rawAllowed ? rawAllowed.split(',') : DEFAULT_ALLOWED_ORIGINS;
-  const configured = [
-    ...baseList,
-    readConfigValue('EXAMPRO_PORTAL_URL'),
-    readConfigValue('EXAMPRO_API'),
-  ];
-  return new Set(normalizeOrigins(configured));
-}
+const WHITELISTED_ORIGINS = new Set(normalizeOrigins(DEFAULT_ALLOWED_ORIGINS));
 
 function isAllowedOrigin(origin) {
   if (!origin) return false;
   try {
     const u = new URL(origin);
     if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
-    if (!getRawAllowedOriginsConfig() && isLocalHostname(u.hostname)) {
-      return true;
-    }
-    return getWhitelistedOrigins().has(u.origin);
+    if (isLocalHostname(u.hostname)) return true; // dev/testing convenience only
+    return WHITELISTED_ORIGINS.has(u.origin);
   } catch {
     return false;
   }
 }
 
 function resolvePortalOriginForApi(apiBaseUrl) {
-  const envPortal = typeof process.env.EXAMPRO_PORTAL_URL === 'string'
-    ? process.env.EXAMPRO_PORTAL_URL.trim()
-    : '';
-  if (envPortal && isAllowedOrigin(envPortal)) {
-    return new URL(envPortal).origin;
-  }
   try {
     const apiUrl = new URL(apiBaseUrl);
     if (isLocalHostname(apiUrl.hostname)) {
-      return `${apiUrl.protocol}//${apiUrl.hostname}:5173`;
+      return `${apiUrl.protocol}//${apiUrl.hostname}:5173`; // local dev convenience only
     }
   } catch { /* fall back */ }
   return new URL(DEFAULT_PORTAL_URL).origin;
@@ -753,7 +716,6 @@ function enqueueTelemetryEvent({ category = 'system', type, detail = '', flagged
   }
   telemetryQueue.push(entry);
   if (telemetryQueue.length > 500) {
-    // Coalesce into batch payload directly if needed
     writeOfflineQueueSnapshot();
   }
 }
@@ -820,7 +782,6 @@ async function flushTelemetry(reason = 'periodic', isFinalFlush = false) {
         writeOfflineQueueSnapshot();
         if (chunkIsFinal) sentFinalMarker = true;
       } catch {
-        // Re-queue remaining events + persist offline queue for next reconnect/startup
         telemetryQueue = [...eventsBatch, ...telemetryQueue];
         saveQueueBatch(batchPayload);
         break;
@@ -1265,7 +1226,6 @@ function openExamWindow() {
     examWin.focus();
   });
 
-  // Security: disable DevTools in packaged builds and detect DevTools anywhere
   examWin.webContents.on('devtools-opened', () => {
     if (app.isPackaged && examWin && !examWin.isDestroyed()) {
       examWin.webContents.closeDevTools();
@@ -1279,7 +1239,6 @@ function openExamWindow() {
     emitProctorEventToRenderer('devtools_opened', `Developer Tools opened inside ${APP_DISPLAY_NAME}`);
   });
 
-  // Security: strictly whitelist loaded portal origin and block popups
   examWin.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   examWin.webContents.on('will-navigate', (event, navUrl) => {
     if (!isAllowedNavigationUrl(navUrl, portalOrigin)) {
@@ -1293,7 +1252,6 @@ function openExamWindow() {
     }
   });
 
-  // Keyboard & shortcut blocking in active exam mode
   examWin.webContents.on('before-input-event', (event, input) => {
     if (examState !== 'active') return;
     const key = String(input.key || '').toLowerCase();
@@ -1324,7 +1282,6 @@ function openExamWindow() {
     }
   });
 
-  // Native focus & fullscreen tracking
   examWin.on('blur', () => {
     if (examState !== 'active') return;
     blurStartedAt = Date.now();
@@ -1637,7 +1594,7 @@ ipcMain.handle('consent:open-external', async (event, payload) => {
 ipcMain.handle('desktop:consume-launch-auth', (event) => {
   assertExamSender(event);
   const payload = pendingAuthPayload;
-  pendingAuthPayload = null; // strict one-time consume
+  pendingAuthPayload = null;
   return payload;
 });
 
